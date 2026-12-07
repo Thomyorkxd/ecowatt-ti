@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F172A"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/icono.svg"><link rel="apple-touch-icon" href="/icons/icon-192.png">
+<title>EcoWatt TI</title><link rel="stylesheet" href="/css/styles.css">
+<style>[hidden]{display:none!important}main{padding:14px 14px 40px;max-width:520px}h1{font-size:22px}.alerta{border-color:#DC2626}.alerta b{color:#DC2626}
+input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--inp);color:var(--text);font:inherit}
+form,.f{display:flex;flex-direction:column;gap:12px}.fila{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.fila:last-child{border:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}</style></head>
+<body><main>
+<section id="auth">
+ <h1>⚡ EcoWatt TI</h1><p class="sub">Monitorea el consumo de los computadores desde tu teléfono.</p>
+ <div class="card f">
+  <div class="bar" style="margin:0"><button id="tL" class="pri">Ingresar</button><button id="tR">Crear cuenta</button></div>
+  <label id="gN" hidden>Nombre<input id="nom" autocomplete="name"></label>
+  <label>Correo<input id="mail" type="email" autocomplete="email"></label>
+  <label>Contraseña (mínimo 8 caracteres)<input id="pw" type="password" autocomplete="current-password"></label>
+  <label id="gC" hidden>Código de invitación<input id="cod" autocomplete="off"></label>
+  <p class="bad" id="err" style="margin:0"></p>
+  <button class="pri" id="ok">Ingresar</button>
+ </div>
+</section>
+<section id="app" hidden>
+ <div class="top"><h1 id="hola">Hola</h1><button id="out">Salir</button></div>
+ <p class="sub" id="est">Conectando…</p>
+ <div class="kpis" style="margin-bottom:16px">
+  <div class="kpi"><b id="n">-</b><span>equipos encendidos</span></div>
+  <div class="kpi"><b id="kw">-</b><span>kW ahora</span></div>
+  <div class="kpi"><b id="kh">-</b><span>kWh hoy</span></div>
+  <div class="kpi"><b id="ch">-</b><span>costo hoy</span></div>
+ </div>
+ <div class="card" id="al"></div>
+ <div class="card"><h2>Por sala (ahora)</h2><div id="salas"></div></div>
+ <div class="card"><h2>Últimos 7 días</h2><div id="sem"></div></div>
+ <p class="note">Tarifa: $<input id="tar" type="number" value="236" style="width:80px;display:inline"> por kWh · se actualiza cada 10 segundos · horario de clases: L-V de 8:00 a 22:00</p>
+</section>
+</main>
+<script>
+const f=(n,d=0)=>(+n).toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=i=>document.getElementById(i),TK="ecowatt_token";let modo="L";
+function setModo(m){modo=m;$("gN").hidden=$("gC").hidden=m==="L";$("ok").textContent=m==="L"?"Ingresar":"Crear cuenta";$("tL").className=m==="L"?"pri":"";$("tR").className=m==="R"?"pri":"";$("err").textContent=""}
+$("tL").onclick=()=>setModo("L");$("tR").onclick=()=>setModo("R");
+async function post(u,b){const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Revisa los datos ingresados");return j}
+$("ok").onclick=async()=>{$("err").textContent="";
+ try{const j=modo==="L"?await post("/api/login",{email:$("mail").value,password:$("pw").value}):await post("/api/registro",{nombre:$("nom").value,email:$("mail").value,password:$("pw").value,codigo:$("cod").value});
+  localStorage.setItem(TK,j.token);localStorage.setItem("ecowatt_nombre",j.nombre);entrar()}catch(e){$("err").textContent=e.message}};
+function salir(){localStorage.removeItem(TK);location.reload()}$("out").onclick=salir;
+function fuera(){const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Santiago",weekday:"short",hour:"numeric",hour12:false}).formatToParts(new Date());
+ const w=p.find(x=>x.type==="weekday").value,h=+p.find(x=>x.type==="hour").value%24;return w==="Sat"||w==="Sun"||h<8||h>=22}
+async function cargar(){
+ try{const r=await fetch("/api/movil",{headers:{Authorization:"Bearer "+localStorage.getItem(TK)}});if(r.status===401)return salir();const v=await r.json();
+  const t=+$("tar").value||0,kw=v.equipos.reduce((a,e)=>a+e.watts,0)/1000,fo=fuera();
+  $("n").textContent=v.equipos.length;$("kw").textContent=f(kw,2);$("kh").textContent=f(v.kwh_hoy,2);$("ch").textContent="$"+f(v.kwh_hoy*t);
+  const a=$("al");a.className="card"+(fo&&v.equipos.length?" alerta":"");
+  a.innerHTML=!fo?"Horario de clases: consumo esperado.":v.equipos.length?`<b>${v.equipos.length} equipos encendidos fuera del horario de clases</b><br>Consumen ${f(kw,2)} kW, unos $${f(kw*t)} por hora.`:"Fuera de horario y todo apagado. Bien.";
+  const m={};v.equipos.forEach(e=>{m[e.sala]=m[e.sala]||{n:0,w:0};m[e.sala].n++;m[e.sala].w+=e.watts});
+  $("salas").innerHTML=Object.keys(m).sort().map(s=>`<div class="fila"><span>${s}</span><span>${m[s].n} equipos · ${f(m[s].w/1000,2)} kW</span></div>`).join("")||"Ningún equipo reportando.";
+  $("sem").innerHTML=v.resumen.map(s=>`<div class="fila"><span>${s.sala}</span><span>${f(s.kwh,1)} kWh · ${f(s.horas,0)} h</span></div>`).join("")||"Sin datos aún.";
+  $("est").textContent="Actualizado "+new Date().toLocaleTimeString("es-CL");
+ }catch(e){$("est").textContent="Sin conexión con el servidor"}}
+function entrar(){const t=localStorage.getItem(TK);$("auth").hidden=!!t;$("app").hidden=!t;
+ if(t){$("hola").textContent="Hola, "+(localStorage.getItem("ecowatt_nombre")||"");cargar();if(!window._iv)window._iv=setInterval(cargar,10000)}}
+entrar();
+</script></body></html>

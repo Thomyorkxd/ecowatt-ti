@@ -1,0 +1,10 @@
+{
+  "servidor": "http://192.168.1.10:8000",
+  "api_key": "pon-una-clave-larga-aqui",
+  "sala": "Sala 1",
+  "equipo": "",
+  "intervalo_s": 60,
+  "w_reposo": 35,
+  "w_max": 120,
+  "w_monitor": 20
+}

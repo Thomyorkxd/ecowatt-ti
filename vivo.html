@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoWatt TI · Equipos en vivo</title><link rel="stylesheet" href="css/styles.css"></head>
+<body><main>
+<h1>Equipos en vivo</h1>
+<p class="sub">Lecturas de los agentes instalados en cada PC (se actualiza cada 5 segundos). <a href="/">Volver al dashboard</a></p>
+<div class="kpis" style="max-width:520px;margin-bottom:16px">
+ <div class="kpi"><b id="n">-</b><span>equipos encendidos ahora</span></div>
+ <div class="kpi"><b id="w">-</b><span>potencia total ahora (kW)</span></div>
+ <div class="kpi"><b id="k">-</b><span>kWh consumidos hoy</span></div>
+</div>
+<div class="card scroll"><table><thead><tr><th>Sala</th><th>Equipo</th><th>CPU (%)</th><th>Watts</th><th>Última lectura</th></tr></thead><tbody id="t"></tbody></table></div>
+</main>
+<script>
+const f=(n,d=1)=>(+n).toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d});
+async function cargar(){try{const j=await (await fetch("/api/vivo")).json();
+ document.getElementById("n").textContent=j.equipos.length;
+ document.getElementById("w").textContent=f(j.equipos.reduce((a,e)=>a+e.watts,0)/1000,2);
+ document.getElementById("k").textContent=f(j.kwh_hoy,2);
+ document.getElementById("t").innerHTML=j.equipos.map(e=>`<tr><td>${e.sala}</td><td>${e.equipo}</td><td>${f(e.cpu)}</td><td>${f(e.watts)}</td><td>${new Date(e.ts).toLocaleTimeString("es-CL")}</td></tr>`).join("")||'<tr><td colspan="5">Sin equipos reportando en los últimos 3 minutos.</td></tr>';
+}catch(e){document.getElementById("t").innerHTML='<tr><td colspan="5">No se pudo conectar con el servidor.</td></tr>'}}
+cargar();setInterval(cargar,5000);
+</script></body></html>

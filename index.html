@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcoWatt TI · Dashboard de ahorro de energía</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<main>
+<h1>EcoWatt TI</h1>
+<p class="sub">Dashboard de control y ahorro de energía de equipos computacionales (sede piloto). Los equipos funcionan de lunes a viernes en horario de clases y quedan encendidos todo el día en fines de semana. Mueve las medidas y mira el ahorro al instante.</p>
+
+<section class="hero">
+  <div class="card lever">
+    <h2>Medidas de ahorro</h2>
+    <label>Días de semana: reducir <b><span id="redSV">2</span> h/día</b>
+      <input type="range" data-k="redS" min="0" max="8" step="0.5" aria-label="Horas a reducir por día de semana"></label>
+    <label>Fines de semana: reducir <b><span id="redFV">24</span> h/día</b>
+      <input type="range" data-k="redF" min="0" max="24" step="1" aria-label="Horas a reducir por día de fin de semana"></label>
+    <p class="note">Reducir 24 h el fin de semana equivale a apagar los equipos sábado y domingo. En días de semana, a apagar tras clases o en horas sin uso.</p>
+  </div>
+  <div class="card">
+    <h2>Ahorro anual de la sede</h2>
+    <div class="kpis">
+      <div class="kpi"><b id="kKwh">-</b><span>kWh al año</span></div>
+      <div class="kpi"><b id="kClp">-</b><span>pesos al año</span></div>
+      <div class="kpi"><b id="kCo2">-</b><span>kgCO2e evitados al año</span></div>
+      <div class="kpi"><b id="kPct">-</b><span>del consumo base</span></div>
+    </div>
+    <p class="note" id="wk"></p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Parámetros del modelo</h2>
+  <div class="grid">
+    <label>Tarifa ($/kWh)<input type="number" data-k="tarifa" min="0" step="1"></label>
+    <label>Días de semana al mes (L-V)<input type="number" data-k="diasS" min="0" max="23" step="1"></label>
+    <label>Días de fin de semana al mes (S-D)<input type="number" data-k="diasF" min="0" max="10" step="1"></label>
+    <label>Factor de emisión (kgCO2e/kWh)<input type="number" data-k="ef" min="0" step="0.001"></label>
+    <label>Razón r (0,98 = baja 2 % al mes)<input type="number" data-k="r" min="0.5" max="1.1" step="0.01"></label>
+    <label>Variación aritmética d (kWh/mes)<input type="number" data-k="d" step="1"></label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Inventario de equipos por sala</h2>
+  <div class="scroll"><table id="inv"><thead><tr><th>Sala</th><th>Equipo</th><th>Cantidad</th><th>Potencia (kW)</th><th>Horas L-V</th><th>Horas S-D</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="bar"><button class="pri" id="add">Agregar fila</button><button id="reset">Restablecer ejemplo</button><button id="live">Cargar datos medidos (BD)</button><a href="/vivo" style="align-self:center">Ver equipos en vivo</a><button id="imp">Importar inventario (CSV)</button><input type="file" id="file" accept=".csv,text/csv,text/plain" hidden><button id="csv">Descargar resultados (CSV)</button><button id="theme">Cambiar tema</button></div>
+  <p class="note">Horas L-V: horas encendido por día de semana (clases de 8:00 a 22:00 = 14 h). Horas S-D: por día de fin de semana (todo el día = 24 h). Si repites el nombre de una sala, se suman sus equipos. Los datos se guardan en este navegador.</p>
+</section>
+
+<section class="card">
+  <h2>Consumo por sala</h2>
+  <div class="scroll"><table id="calc"><thead><tr><th>Sala</th><th>Puestos</th><th>kWh/día L-V</th><th>kWh/día S-D</th><th>kWh/mes</th><th>Costo mensual</th><th>kWh/mes con medida</th><th>Ahorro (kWh/mes)</th><th>Ahorro ($/mes)</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  <p class="note">Mensual = días L-V × Σ cantidad·P·H(L-V) + días S-D × Σ cantidad·P·H(S-D). Total de la sede = suma de las salas.</p>
+</section>
+
+<section class="charts">
+  <div class="card"><h2>Consumo mensual por sala (kWh)</h2><div class="chartbox"><canvas id="c1" role="img" aria-label="Consumo mensual por sala, actual y con medida"></canvas></div></div>
+  <div class="card"><h2>Proyección a 12 meses (kWh/mes)</h2><div class="chartbox"><canvas id="c2" role="img" aria-label="Proyección mensual de consumo a 12 meses"></canvas></div></div>
+</section>
+
+<section class="card">
+  <h2>Proyección: sucesiones y ahorro acumulado</h2>
+  <div class="scroll"><table id="proj"><thead><tr><th>Escenario</th><th>Mes 12 (kWh)</th><th>Acumulado 12 meses (kWh)</th><th>Ahorro acumulado (kWh)</th><th>Ahorro acumulado ($)</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="chk"></p>
+</section>
+
+<section class="card">
+  <h2>¿De dónde viene el ahorro?</h2>
+  <div class="scroll"><table id="sens"><thead><tr><th>Medida</th><th>Ahorro (kWh/año)</th><th>Ahorro ($/año)</th><th>kgCO2e evitados/año</th><th>% del consumo base</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Supuestos: consumo anual = 12 × consumo mensual, potencias nominales y sin considerar stand-by. Fórmulas: P · H, sumatorias por sala y sede, an = a1 · r^(n−1), Sn = a1(1 − r^n)/(1 − r).</p>
+</section>
+</main>
+<script src="js/app.js"></script>
+</body>
+</html>
