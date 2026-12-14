@@ -16,6 +16,7 @@ Proyecto académico de Funciones y Matrices (MTFM01), INACAP, Evaluación Sumati
 | ![Panel](docs/capturas/02_web_panel_ahorro.png) | ![En vivo](docs/capturas/08_equipos_en_vivo.png) |
 
 > Abre esta carpeta directamente en VS Code (Archivo > Abrir carpeta): `index.html` debe verse en la raíz del explorador, no dentro de otra carpeta.
+
 ## Cómo abrirlo en Visual Studio Code
 
 1. En VS Code: **Archivo > Abrir carpeta** y elige `ecowatt-ti`.
