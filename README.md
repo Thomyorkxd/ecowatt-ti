@@ -1,10 +1,21 @@
 # EcoWatt TI
 
+Dashboard web para **medir, proyectar y reducir el consumo eléctrico** de los equipos computacionales de una sede (16 salas, 448 PC).
+Proyecto académico de Funciones y Matrices (MTFM01), INACAP, Evaluación Sumativa 04.
+
+**Tecnologías:** Python · FastAPI · PostgreSQL · JavaScript · Chart.js · HTML/CSS · PWA (app móvil) · Excel
+
+### Qué hace
+- Calcula el consumo por sala y por equipo con un modelo matemático (vectores, sumatorias y sucesiones).
+- Simula cuánto se ahorra reduciendo horas de encendido.
+- Un **agente en Python** instalado en cada PC envía lecturas cada 60 s a un **servidor FastAPI**, que las guarda en **PostgreSQL**.
+- Panel en vivo, inventario, gráficos y app móvil con inicio de sesión (contraseñas con hash + sal, tokens firmados con HMAC).
+
+| Panel de ahorro | Equipos en vivo |
+|---|---|
+| ![Panel](docs/capturas/02_web_panel_ahorro.png) | ![En vivo](docs/capturas/08_equipos_en_vivo.png) |
+
 > Abre esta carpeta directamente en VS Code (Archivo > Abrir carpeta): `index.html` debe verse en la raíz del explorador, no dentro de otra carpeta.
-
-Dashboard web de control y ahorro de energía de equipos computacionales (sede piloto).
-Proyecto de Funciones y Matrices (MTFM01), INACAP, Evaluación Sumativa 04.
-
 ## Cómo abrirlo en Visual Studio Code
 
 1. En VS Code: **Archivo > Abrir carpeta** y elige `ecowatt-ti`.
